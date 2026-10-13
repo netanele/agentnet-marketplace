@@ -130,7 +130,11 @@ For each beat, get the real material:
      project** (`cp -R`, or `rsync -a --exclude .git`) so the project's own hooks, audit logs and
      the captured turn's edits don't land in the real tree. For a multi-turn demo, capture the
      follow-ups with `--resume <session-id>` (the id is in the run's first `system/init` line).
-     Keep `run.jsonl` in the scratchpad and mention its path in the hand-off — it is the proof.
+     Pass `--project-root <the copy, after the run>` to the converter and every `Edit` gets real
+     `diff` rows (old/new line numbers located in the edited file); a subagent's calls
+     (`parent_tool_use_id` records) are grouped under the `Agent` line as `sub` rows with
+     `Done (N tool uses · Xs)`. Keep `run.jsonl` in the scratchpad and mention its path in the
+     hand-off — it is the proof.
   2. **Author it** when a real run would be slow, non-deterministic or need credentials — but
      author it in the real terminal's conventions (`⏺ Read(path)` / `⎿ Read 120 lines`,
      `Updated (+3 -1 lines)`, a hook's stderr verbatim), with tool calls that are plausible for
@@ -158,6 +162,23 @@ start/end in ms, the total) and ready-made **`qa_urls`** for step 5. Fix every p
 animation will not play past a broken event. The script still writes `--out` when `problems` is
 non-empty (exit 2), so check `problems` before opening. If the file will be moved after the
 build, pass `--final-dir` so the deep-dive link is checked where it will actually live.
+
+**Chapters — one file that follows a deck.** When a demo accompanies several slides (a whole
+level, a lab), author one timeline with `{"t":"chapter","n":N,"id":"<stable-key>","title":"…",
+"slide":<deck slide>}` markers (a caption right after each) instead of N files. The player gets a
+`⏮ picker ⏭`, the `[`/`]` keys, a chapter-relative step label, `?chapter=<n|id>` / `?slide=N` URLs,
+and parks on each chapter's last frame (`meta.pauseAtChapterEnd`) so the presenter talks, then
+presses Space. Set `meta.deck` to the deck's filename and the player bar shows `📑 Slide N ↗` per
+chapter; the deck side binds a key (the combined deck uses `D`) that opens the player once at
+`?chapter=<id>` in a named window and re-seeks it with
+`postMessage({type:'rtDemo.chapter', chapter, play})` on later presses — stable ids, not slide
+numbers, survive slide insertions. Keep chapters 20–75 s (the build warns outside that), end the
+pane with `claude.clear` every few chapters so it never accumulates the whole deck, and QA each
+chapter's first and last frame from the `qa_urls_chapters` the build prints. Slash-command screens
+(`/context`, `/model`, `/doctor`…) that a headless run cannot produce are `claude.ui` cards whose
+lines come from a real tmux capture (`tmux capture-pane -p -e` → ANSI → `c-N` spans), never typed
+from memory; mode switches and `/compact` are `status.set`; a page in Chrome is `browser.open`
+with a captured image. Full field reference in `references/timeline-schema.md`.
 
 Timeline craft that makes it feel like a person:
 - A `caption` before each beat ("Step 2 · the hook script — exit 2 blocks"), then a `wait` of

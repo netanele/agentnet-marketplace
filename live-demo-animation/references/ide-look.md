@@ -82,7 +82,14 @@ screenshotting, or the sidebar/status-line checks below will fail spuriously at 
    there means a missing `meta` key.
 4. The caption strip (navy, between the IDE and the controls — deliberately outside the app so it
    never covers it) holds one line (~90 chars); longer captions wrap and push the IDE up.
-5. The `📄 Deep dive ↗` link is present in the player bar and opens the deep-dive file.
+5. The `📄 Deep dive ↗` link (or, with chapters, the per-chapter `📑 Slide N ↗` link) is present in
+   the player bar and opens the right file/slide.
+6. A `claude.ui` card is a dark rounded panel inside the pane (title bold, `×` top-right, dim hint
+   last), its lines monospace with whitespace preserved and nothing wrapping; a `browser.open`
+   frame shows macOS traffic lights, one white tab with title, the `‹ › ↻` + omnibox URL, and the
+   page image at full width over the main pane only (sidebar + terminal still visible). The
+   status line's mode row follows `status.set` (`⏸ plan mode on` teal, `⏵⏵ accept edits on`
+   lavender are inferred colours — correct them with `modeColor` from a real screenshot).
 6. The frame you screenshot at `?t=<ms>` is what a student sees when the presenter pauses there:
    it must make sense on its own. (`?step=N` also works, but `N` counts individual timeline events,
    not storyboard beats — prefer `t` computed from the timeline JSON you wrote.)

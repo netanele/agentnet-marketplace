@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{TITLE}}</title>
+<link rel="icon" href="data:,">   <!-- no favicon request → no 404 in the console -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400;1,700&family=Heebo:wght@400;500;700&display=swap">
 <style>
   /* ── The IDE: Claude Code desktop, three panes ──────────────────────────
@@ -113,6 +114,31 @@
   .cc-status .arow{color:var(--cc-dim)}
   .cc-status .pct{color:var(--cc-green)}
   .cc-status .mode{color:var(--cc-yellow);font-weight:700}.cc-status .modehint{color:#a88b3a}
+  /* other permission modes (status.set {mode}) — colours inferred, override with status.set.modeColor */
+  .cc-status .mode.m-plan{color:#54c2a3}.cc-status .modehint.m-plan{color:#3d8a75}
+  .cc-status .mode.m-accept{color:#b1b9f9}.cc-status .modehint.m-accept{color:#7a81b3}
+  .cc-status .mode.m-bypass{color:#ff6b6b}.cc-status .modehint.m-bypass{color:#a84a4a}
+  .cc-status .barbox .fill{transition:width .4s}
+
+  /* claude.ui — an in-session UI card (/context, /model, /doctor, a plan-approval dialog…)
+     Lines are pre-rendered HTML; colour classes follow the 16 ANSI colours (c-0…c-15) plus
+     b/d/i/u/inv and the older ok/err/dim/cyan/yellow/bold names, and sel for the clay ❯ row. */
+  .cc-ui{background:#1a1a1a;border:1px solid #3a3a3a;border-radius:6px;padding:8px 12px 7px;white-space:normal;color:var(--cc-text)}
+  .cc-ui-head{display:flex;align-items:center;margin-bottom:5px}
+  .cc-ui-head b{font-weight:700;color:var(--cc-text)}
+  .cc-ui-head .x{margin-left:auto;color:var(--cc-dim);padding-left:16px}
+  .cc-ui-lines{white-space:pre;overflow-x:hidden;overflow-y:hidden;font-family:var(--mono)}
+  .cc-ui-lines .ul{min-height:1.5em}
+  .cc-ui-hint{margin-top:6px;color:var(--cc-dim);white-space:pre;overflow:hidden}
+  .cc-ui .c-0{--fg:#000000;color:var(--fg)}.cc-ui .c-1{--fg:#e5484d;color:var(--fg)}.cc-ui .c-2{--fg:#3fb950;color:var(--fg)}.cc-ui .c-3{--fg:#e3b341;color:var(--fg)}
+  .cc-ui .c-4{--fg:#4a8cff;color:var(--fg)}.cc-ui .c-5{--fg:#d977c9;color:var(--fg)}.cc-ui .c-6{--fg:#39c5cf;color:var(--fg)}.cc-ui .c-7{--fg:#e6e6e6;color:var(--fg)}
+  .cc-ui .c-8{--fg:#9a9a9a;color:var(--fg)}.cc-ui .c-9{--fg:#ff6b6b;color:var(--fg)}.cc-ui .c-10{--fg:#56d364;color:var(--fg)}.cc-ui .c-11{--fg:#f2cc60;color:var(--fg)}
+  .cc-ui .c-12{--fg:#6cb6ff;color:var(--fg)}.cc-ui .c-13{--fg:#e2a8dc;color:var(--fg)}.cc-ui .c-14{--fg:#56d4dd;color:var(--fg)}.cc-ui .c-15{--fg:#ffffff;color:var(--fg)}
+  .cc-ui .b{font-weight:700}.cc-ui .d{opacity:.62}.cc-ui .i{font-style:italic}.cc-ui .u{text-decoration:underline}
+  .cc-ui .inv{color:#1a1a1a;background:var(--fg,#e6e6e6)}
+  .cc-ui .ok{color:var(--cc-green)}.cc-ui .err{color:var(--cc-accent)}.cc-ui .dim{color:var(--cc-dim)}.cc-ui .cyan{color:var(--cc-cyan)}.cc-ui .yellow{color:var(--cc-yellow)}.cc-ui .bold{font-weight:700}
+  .cc-ui .sel{color:var(--cc-accent)}
+  .cc-tool .res.sub{color:var(--cc-dim)}
 
   /* File viewer */
   .vw{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--vw-bg);color:var(--vw-text)}
@@ -127,6 +153,27 @@
   .vw-line .code{flex:1 1 auto;padding-right:24px}
   .vw-line.hl{background:var(--vw-hl)}
   .kw{color:var(--vw-kw)}.id{color:var(--vw-id)}.str{color:var(--vw-str)}.cm{color:var(--vw-cm);font-style:normal}.num{color:var(--vw-num)}.pn{color:var(--vw-text)}
+
+  /* Browser window (browser.open) — macOS Chrome, light theme, drawn over the main pane only */
+  .bw{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:#202124}
+  .bw[hidden]{display:none}
+  .bw-tabs{flex:0 0 auto;display:flex;align-items:flex-end;height:38px;background:#dee1e6;padding:0 8px 0 10px;gap:6px}
+  .bw-lights{display:flex;gap:7px;align-self:center;margin-right:8px}
+  .bw-lights span{width:11px;height:11px;border-radius:50%;display:block}
+  .bw-lights .r{background:#ff5f57}.bw-lights .y{background:#febc2e}.bw-lights .g{background:#28c840}
+  .bw-tab{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 10px;border-radius:8px 8px 0 0;background:#fff;font-size:12.5px;max-width:260px;min-width:0}
+  .bw-tab .bw-fav{width:8px;height:8px;border-radius:50%;background:#1a73e8;flex:0 0 8px}
+  .bw-tab .bw-title{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bw-tab .bw-x{color:#5f6368;font-size:14px;line-height:1;padding-left:4px}
+  .bw-plus{align-self:center;color:#5f6368;font-size:18px;line-height:1;padding:0 6px}
+  .bw-bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:40px;background:#fff;padding:0 10px;border-bottom:1px solid #dadce0}
+  .bw-nav{color:#5f6368;font-size:17px;line-height:1;width:26px;text-align:center}
+  .bw-url{flex:1 1 auto;min-width:0;height:28px;line-height:28px;background:#f1f3f4;border-radius:14px;padding:0 14px;font-size:13px;color:#202124;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bw-url:empty::before{content:"\00a0"}
+  .bw-page{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;background:#fff}
+  .bw-page::-webkit-scrollbar{width:10px}.bw-page::-webkit-scrollbar-thumb{background:#c1c1c1;border-radius:5px}
+  .bw-page img{display:block;width:100%;height:auto}
+  .bw-page img[hidden],.bw-page img:not([src]){display:none}
 
   /* terminal panel */
   .split{flex:0 0 2px;background:var(--split)}
@@ -182,7 +229,12 @@
   .controls .deeplink{color:var(--ctl-accent);text-decoration:none;border:1px solid var(--ctl-border);border-radius:6px;padding:4px 10px;white-space:nowrap;font-weight:500}
   .controls .deeplink:hover{border-color:var(--ctl-accent);background:rgba(0,200,255,.08)}
   .controls .deeplink[hidden]{display:none}
+  .controls .chbox{display:flex;align-items:center;gap:6px}
+  .controls .chbox[hidden]{display:none}
+  .controls select{font-family:inherit;font-size:12.5px;color:var(--ctl-text);background:var(--ctl-bg);border:1px solid var(--ctl-border);border-radius:6px;padding:4px 8px;max-width:230px;cursor:pointer}
+  .controls select:hover{border-color:var(--ctl-accent)}
   @media (max-width:820px){.controls .keys,.controls .title{display:none}}
+  @media (max-width:1440px){body.has-chapters .controls .title{display:none}}  /* the picker already names the chapter */
   @media (prefers-reduced-motion:reduce){.pointer{transition:none}}
 </style>
 </head>
@@ -209,6 +261,11 @@
           <div class="vw-tabs" id="vwTabs"></div>
           <div class="vw-body" id="vwBody"></div>
         </div>
+        <div class="bw" id="bw" hidden>
+          <div class="bw-tabs"><span class="bw-lights"><span class="r"></span><span class="y"></span><span class="g"></span></span><span class="bw-tab sel"><span class="bw-fav"></span><span class="bw-title" id="bwTitle"></span><span class="bw-x" id="bwClose">×</span></span><span class="bw-plus">+</span></div>
+          <div class="bw-bar"><span class="bw-nav">‹</span><span class="bw-nav">›</span><span class="bw-nav">↻</span><span class="bw-url" id="bwUrl"></span></div>
+          <div class="bw-page" id="bwPage"><img id="bwImg" alt=""></div>
+        </div>
       </div>
       <div class="split"></div>
       <div class="tp">
@@ -232,13 +289,15 @@
     <button id="playBtn" type="button" aria-label="Pause">⏸</button>
     <button id="backBtn" type="button" title="Previous step (←)">◀</button>
     <button id="fwdBtn" type="button" title="Next step (→)">▶</button>
+    <span class="chbox" id="chBox" hidden><button id="chPrev" type="button" title="Previous chapter ([)">⏮</button><select id="chSel" aria-label="Chapter"></select><button id="chNext" type="button" title="Next chapter (])">⏭</button></span>
     <div class="sp"><span>Speed</span><input type="range" id="speed" min="0" max="4" step="1" value="1" style="width:80px"><span id="speedLabel">1x</span></div>
     <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Scrub">
     <span id="stepLabel">0 / 0</span>
     <button id="capBtn" type="button" title="Captions (C)">CC</button>
     <span class="title" id="titleLabel"></span>
+    <a class="deeplink" id="deckLink" hidden target="rtDeck" rel="opener"></a>
     <a class="deeplink" id="deepLink" hidden target="_blank" rel="noopener"></a>
-    <span class="keys">Space play · ←/→ step · C captions · R restart</span>
+    <span class="keys" id="keysLabel">Space play · ←/→ step · C captions · R restart</span>
   </div>
 </div>
 <script id="demoData" type="application/json">{{DATA_JSON}}</script>
@@ -356,16 +415,28 @@ function hash(str){ var h=5381; for(var i=0;i<str.length;i++) h=((h<<5)+h+str.ch
 function reset(){
   if(typeof vwBody!=='undefined'&&vwBody) vwBody.dataset.path='';
   S={expanded:{}, selected:null, openFile:null, fileScroll:0, hl:null,
-     ccEvents:[], spinner:null, input:'', chipFile:null,
+     ccEvents:[], spinner:null, input:'', chipFile:null, welcomeHidden:false,
      termTabs:[{name:META.terminalTab||'zsh'}], termSel:0, termLines:[], termTyping:null,
-     caption:'', pointer:null, pointerHidden:true, fileOverrides:{}, treeExtra:[]};
+     caption:'', pointer:null, pointerHidden:true, fileOverrides:{}, treeExtra:[],
+     browser:null, chapter:0,
+     /* the status line is state (status.set mutates it); seeded from META */
+     status:{contextPct:META.contextPct!=null?META.contextPct:29,
+             sessionPct:META.sessionPct!=null?META.sessionPct:(META.weeklyPct!=null?META.weeklyPct:4),
+             limitLabel:META.limitLabel||(META.weeklyPct!=null?'Weekly (7d)':'Session (5hr)'),
+             resets:META.resets||'3h', model:META.model||'Fable 5.1', effort:META.effort||'high',
+             mode:META.mode||'auto mode on', modeGlyph:META.modeGlyph||null, modeColor:META.modeColor||null,
+             gitBranch:META.gitBranch||null, gitDirty:META.gitDirty!==false, artifactsRow:META.artifactsRow||null}};
   (META.expanded||[]).forEach(function(p){S.expanded[p]=true;});
   S.expanded['']=true;
 }
+/* innerHTML is only touched when the markup changed — renderAll() runs every frame */
+function setHTML(el, html){ if(el.__h!==html){ el.innerHTML=html; el.__h=html; return true; } return false; }
 
 /* ── renderers ──────────────────────────────────────────────────────── */
 var treeEl=$('tree'), ccScroll=$('ccScroll'), ccInput=$('ccInput'), ccStatus=$('ccStatus'), cc=$('cc'), vw=$('vw'), vwTabs=$('vwTabs'), vwBody=$('vwBody');
 var tpTabs=$('tpTabs'), tpOut=$('tpOut'), tpRight=$('tpRight'), capEl=$('caption'), ptr=$('pointer'), lthumb=$('lthumb');
+var bw=$('bw'), bwTitle=$('bwTitle'), bwUrl=$('bwUrl'), bwImg=$('bwImg'), bwPage=$('bwPage');
+var IMAGES=D.images||{};
 
 function mergeTrees(a, b){
   if(!b || !b.length) return a;
@@ -388,7 +459,7 @@ function findNode(path){
   return node;
 }
 function renderTree(){
-  var html='<div class="row" data-path=""><span class="chev open">›</span><span class="ico ico-root">⌂</span><span class="nm">'+esc(META.project||'project')+'</span>'+(META.gitDirty!==false&&META.gitBranch?'<span class="dirty"></span>':'')+'</div>';
+  var html='<div class="row" data-path=""><span class="chev open">›</span><span class="ico ico-root">⌂</span><span class="nm">'+esc(META.project||'project')+'</span>'+(S.status.gitDirty&&S.status.gitBranch?'<span class="dirty"></span>':'')+'</div>';
   function walk(nodes, depth, prefix){
     nodes.forEach(function(n){
       var p=prefix?prefix+'/'+n.name:n.name, isDir=n.kind==='dir', open=!!S.expanded[p];
@@ -398,9 +469,22 @@ function renderTree(){
     });
   }
   walk(mergeTrees(TREE, S.treeExtra),1,'');
-  treeEl.innerHTML=html;
+  setHTML(treeEl, html);
+}
+function renderBrowser(){
+  var b=S.browser;
+  if(!b){ bw.hidden=true; return; }
+  bw.hidden=false; cc.hidden=true; vw.hidden=true;
+  bwTitle.textContent=b.title||b.url||'New Tab';
+  bwUrl.textContent=b.loading?'':(b.url||'');
+  var src=b.loading?'':(IMAGES[b.image]||b.image||'');
+  if(src && !/^(data:|https?:|file:|\.|\/)/.test(src)) src='';   // an unknown image key shows a blank page, never a broken img
+  if((bwImg.getAttribute('src')||'')!==src){ if(src){ bwImg.setAttribute('src',src); bwImg.hidden=false; } else { bwImg.removeAttribute('src'); bwImg.hidden=true; } bwPage.scrollTop=0; }
 }
 function renderViewer(){
+  /* three-way main pane: the browser window wins over an open file, which wins over Claude Code */
+  if(S.browser){ renderBrowser(); return; }
+  bw.hidden=true;
   if(!S.openFile){ vw.hidden=true; cc.hidden=false; return; }
   vw.hidden=false; cc.hidden=true;
   var path=S.openFile, content=S.fileOverrides[path]!=null?S.fileOverrides[path]:(FILES[path]||''), lang=langOf(path);
@@ -417,14 +501,21 @@ function renderViewer(){
 }
 function renderCC(){
   var html='';
-  if(META.welcome!==false){
+  if(META.welcome!==false && !S.welcomeHidden){
     html+='<div class="cc-ev cc-welcome"><span class="star">✻</span> Welcome to <b>Claude Code</b>'+(META.version?' <span class="dim">v'+esc(META.version)+'</span>':'')+'\n  <span class="dim">'+esc(META.model||'Fable 5.1')+(META.plan?' · '+esc(META.plan):'')+'</span>\n  <span class="dim">'+esc(META.cwd||('~/'+(META.project||'project')))+'</span></div>';
   }
   S.ccEvents.forEach(function(e){
     if(e.kind==='human') html+='<div class="cc-ev cc-human"><span class="chev">❯</span>'+esc(e.text)+'</div>';
     else if(e.kind==='text') html+='<div class="cc-ev cc-msg'+(e.pink?' pink':'')+'"><span class="dot">●</span><div class="body">'+mdLite(e.shown!=null?e.shown:e.text)+'</div></div>';
+    else if(e.kind==='ui'){
+      if(e.closed) return;
+      html+='<div class="cc-ev cc-ui">'+(e.title?'<div class="cc-ui-head"><b>'+esc(e.title)+'</b><span class="x">×</span></div>':'')+'<div class="cc-ui-lines">';
+      (e.lines||[]).slice(0, e.shown!=null?e.shown:(e.lines||[]).length).forEach(function(l){ html+='<div class="ul">'+(l===''?'&nbsp;':l)+'</div>'; });
+      html+='</div>'+(e.hint&&e.shown>=(e.lines||[]).length?'<div class="cc-ui-hint">'+esc(e.hint)+'</div>':'')+'</div>';
+    }
     else if(e.kind==='tool'){
       html+='<div class="cc-ev cc-tool"><div class="head">⏺ <span class="tname">'+esc(e.name)+'</span>'+(e.arg?'('+esc(e.arg)+')':'')+'</div>';
+      if(e.sub){ e.sub.slice(0, e.subShown!=null?e.subShown:e.sub.length).forEach(function(s){ html+='<div class="res sub"><span class="elbow">⎿</span>'+esc(s.name||'')+(s.arg?'('+esc(s.arg)+')':'')+'</div>'; }); }
       if(e.showRes && (e.result||e.diff)){
         html+='<div class="res'+(e.status?' '+e.status:'')+'"><span class="elbow">⎿</span>'+esc(e.result||'')+'</div>';
         if(e.diff){ html+='<div class="diffblock">'; e.diff.slice(0,e.diffShown!=null?e.diffShown:e.diff.length).forEach(function(r){
@@ -438,18 +529,19 @@ function renderCC(){
     else if(e.kind==='right') html+='<div class="cc-ev cc-right">'+esc(e.text)+'</div>';
   });
   if(S.spinner) html+='<div class="cc-ev cc-spin"><span class="g">'+S.spinner.glyph+'</span>'+esc(S.spinner.verb)+'… <span>('+esc(S.spinner.secs)+'s · esc to interrupt)</span></div>';
-  ccScroll.innerHTML=html;
-  ccScroll.scrollTop=ccScroll.scrollHeight;
+  if(setHTML(ccScroll, html)) ccScroll.scrollTop=ccScroll.scrollHeight;
   var chip=S.chipFile?'<span class="chip">[⧉ In '+esc(S.chipFile.split('/').pop())+']</span>':'';
-  ccInput.innerHTML='<span class="p">❯</span>'+chip+esc(S.input)+'<span class="cc-cursor'+(S.spinner?' off':'')+'"></span>';
-  var pct=META.contextPct!=null?META.contextPct:29;
-  var limitLabel=META.limitLabel||(META.weeklyPct!=null?'Weekly (7d)':'Session (5hr)'), limitPct=META.sessionPct!=null?META.sessionPct:(META.weeklyPct!=null?META.weeklyPct:4);
+  setHTML(ccInput, '<span class="p">❯</span>'+chip+esc(S.input)+'<span class="cc-cursor'+(S.spinner?' off':'')+'"></span>');
+  var st=S.status, pct=st.contextPct, limitPct=st.sessionPct;
   var bar='<span class="barbox"><span class="fill" style="width:'+Math.max(2,Math.min(100,pct))+'%"></span></span>';
-  ccStatus.innerHTML='<span class="arrow">→</span><span class="proj">'+esc(META.project||'project')+'</span>'+(META.gitBranch?' <span class="gb">git:(</span><span class="gbn">'+esc(META.gitBranch)+'</span><span class="gb">)</span>'+(META.gitDirty!==false?' <span class="gx">✗</span>':''):'')+' <span class="model">['+esc(META.model||'Fable 5.1')+' · '+esc(META.effort||'high')+']</span> '+bar+' <span class="pct">'+pct+'%</span> · '+esc(limitLabel)+' <span class="pct">'+limitPct+'%</span> (resets '+esc(META.resets||'3h')+')\n<span class="mode">▶▶ '+esc(META.mode||'auto mode on')+'</span> <span class="modehint">(shift+tab to cycle)</span>'+(META.artifactsRow?'\n<span class="arow">⧉ '+esc(META.artifactsRow)+'</span>':'');
+  var mode=String(st.mode||'auto mode on'), glyph=st.modeGlyph||(/plan mode/i.test(mode)?'⏸':(/accept edits|bypass/i.test(mode)?'⏵⏵':'▶▶'));
+  var mcls=/plan mode/i.test(mode)?' m-plan':(/accept edits/i.test(mode)?' m-accept':(/bypass/i.test(mode)?' m-bypass':''));
+  var mstyle=st.modeColor?' style="color:'+esc(st.modeColor)+'"':'', hstyle=st.modeColor?' style="color:'+esc(st.modeColor)+';opacity:.65"':'';
+  setHTML(ccStatus, '<span class="arrow">→</span><span class="proj">'+esc(META.project||'project')+'</span>'+(st.gitBranch?' <span class="gb">git:(</span><span class="gbn">'+esc(st.gitBranch)+'</span><span class="gb">)</span>'+(st.gitDirty?' <span class="gx">✗</span>':''):'')+' <span class="model">['+esc(st.model)+' · '+esc(st.effort)+']</span> '+bar+' <span class="pct">'+pct+'%</span> · '+esc(st.limitLabel)+' <span class="pct">'+limitPct+'%</span> (resets '+esc(st.resets)+')\n<span class="mode'+mcls+'"'+mstyle+'>'+esc(glyph)+' '+esc(mode)+'</span> <span class="modehint'+mcls+'"'+hstyle+'>(shift+tab to cycle)</span>'+(st.artifactsRow?'\n<span class="arow">⧉ '+esc(st.artifactsRow)+'</span>':''));
 }
 function renderTerm(){
   var th=''; S.termTabs.forEach(function(t,i){ th+='<div class="tp-tab'+(i===S.termSel?' sel':'')+'"><span class="ti">&gt;_</span><span class="tn">'+esc(t.name)+'</span><span class="tx">×</span></div>'; });
-  tpTabs.innerHTML=th;
+  setHTML(tpTabs, th);
   var html=''; var proj=esc(META.project||'project')+gitSeg();
   S.termLines.forEach(function(l){
     if(l.kind==='cmd') html+='<span class="pr">➜</span><span class="pn">'+proj+'</span><span class="cmd">'+esc(l.text)+'</span>\n';
@@ -457,9 +549,9 @@ function renderTerm(){
     else html+=esc(l.text)+'\n';
   });
   html+='<span class="pr">➜</span><span class="pn">'+proj+'</span>'+(S.termTyping!=null?'<span class="cmd">'+esc(S.termTyping)+'</span>':'')+'<span class="tp-cursor'+(S.termTyping==null&&!S.focusTerm?' off':'')+'"></span>';
-  tpOut.innerHTML=html; tpRight.scrollTop=tpRight.scrollHeight;
+  if(setHTML(tpOut, html)) tpRight.scrollTop=tpRight.scrollHeight;
 }
-function gitSeg(){ if(!META.gitBranch) return ''; return '</span><span class="gb">git:(</span><span class="gbn">'+esc(META.gitBranch)+'</span><span class="gb">)</span>'+(META.gitDirty!==false?' <span class="gx">✗</span>':'')+'<span class="sp8">'; }
+function gitSeg(){ if(!S.status.gitBranch) return ''; return '</span><span class="gb">git:(</span><span class="gbn">'+esc(S.status.gitBranch)+'</span><span class="gb">)</span>'+(S.status.gitDirty?' <span class="gx">✗</span>':'')+'<span class="sp8">'; }
 function renderCaption(){ var ct=$('captionText'); ct.innerHTML=S.caption?inlineCap(S.caption):''; }
 function inlineCap(s){ return esc(s).replace(/\*\*([^*]+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+?)`/g,'<code>$1</code>'); }
 function renderPointer(){
@@ -472,6 +564,7 @@ function renderPointer(){
   ptr.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
 }
 function renderThumb(){
+  if(S.browser){ lthumb.style.height='0'; return; }
   var host=S.openFile?vwBody:ccScroll, sh=host.scrollHeight, ch=host.clientHeight;
   if(sh<=ch+2){ lthumb.style.height='0'; return; }
   var h=Math.max(28,ch*ch/sh), top=(host.scrollTop/(sh-ch))*(ch-h)+(S.openFile&&TABS?30:0);
@@ -490,15 +583,30 @@ function durationOf(ev){
     case 'file.open': return 1200; case 'file.scroll': return 700; case 'file.highlight': return 500;
     case 'file.close': case 'claude.show': return 800;
     case 'claude.type': return 350+ev.text.length*TYPE_MS+450;
-    case 'claude.status': return 1200; case 'claude.tool': return 700+(ev.diff?ev.diff.length*90:0);
+    case 'claude.status': return 1200; case 'claude.tool': return 700+(ev.diff?ev.diff.length*90:0)+(ev.sub?ev.sub.length*350:0);
     case 'claude.text': return Math.max(700, ev.text.length*STREAM_MS);
     case 'claude.done': return 500; case 'claude.notice': return 600; case 'claude.right': return 400;
     case 'term.tab': return 800; case 'term.cmd': return 400+(ev.cmd||'').length*(TYPE_MS+8)+350+outLines(ev)*70;
     case 'term.clear': return 300; case 'file.write': return 700; case 'pointer.hide': return 200;
+    case 'chapter': return 0; case 'claude.clear': return 400; case 'claude.ui.close': return 300;
+    case 'status.set': return 300; case 'claude.ui': return 600+40*((ev.lines||[]).length);
+    case 'browser.open': return 1200; case 'browser.close': return 600;
     default: return 500;
   }
 }
 var TL=[]; (function(){ var t=0; EVENTS.forEach(function(ev,i){ var d=durationOf(ev); TL.push({ev:ev,start:t,dur:d,i:i}); t+=d; }); TL.total=t; })();
+/* chapters: zero-duration markers; a chapter runs from its start to the next chapter's start */
+var CHAPTERS=TL.filter(function(it){return it.ev.t==='chapter';}).map(function(it,k,arr){ return {n:it.ev.n, id:it.ev.id!=null?String(it.ev.id):null, title:it.ev.title||'', slide:it.ev.slide!=null?it.ev.slide:null, start:it.start, end:(arr[k+1]?arr[k+1].start:TL.total)}; });
+function chapterIdx(time){ var idx=-1; for(var k=0;k<CHAPTERS.length;k++){ if(CHAPTERS[k].start<=time) idx=k; } return idx; }
+function chapterAt(time){ var k=chapterIdx(time); return k>=0?CHAPTERS[k]:null; }
+function findChapter(key){
+  if(key==null) return null; var s=String(key);
+  for(var k=0;k<CHAPTERS.length;k++){ if(CHAPTERS[k].id===s) return CHAPTERS[k]; }
+  for(k=0;k<CHAPTERS.length;k++){ if(String(CHAPTERS[k].n)===s) return CHAPTERS[k]; }
+  return null;
+}
+function chapterForSlide(n){ for(var k=0;k<CHAPTERS.length;k++){ if(CHAPTERS[k].slide===Number(n)) return CHAPTERS[k]; } return null; }
+var PAUSE_AT_END=CHAPTERS.length>0 && META.pauseAtChapterEnd!==false;
 
 /* apply(ev, f): idempotent render of event at fraction f∈[0,1]. Structural
    side-effects are guarded by per-event flags (S._tools, S._sentFor, …) so
@@ -520,7 +628,8 @@ function apply(item, f){
       var sel='.row[data-path="'+cssq(ev.path)+'"]';
       ensureVisible(ev.path);
       if(f<0.5){ S.pointerHidden=false; S.pointer={sel:sel}; }
-      else if(S.openFile!==ev.path){ click(); S.selected=ev.path; S.openFile=ev.path; S.chipFile=ev.path; S.hl=null; S.fileScroll=ev.line||1; needScroll=ev.line||1; }
+      else if(S.openFile!==ev.path){ click(); S.browser=null; S.selected=ev.path; S.openFile=ev.path; S.chipFile=ev.path; S.hl=null; S.fileScroll=ev.line||1; needScroll=ev.line||1; }
+      else if(f>=0.5) S.browser=null;
       break; }
     case 'file.close': {
       if(TABS && f<0.5){ S.pointerHidden=false; S.pointer={sel:'#vwTab .x', dx:4}; }
@@ -532,6 +641,7 @@ function apply(item, f){
     case 'file.write': { S.fileOverrides[ev.path]=ev.content||''; if(!findNode(ev.path)) addTreeNode(ev.path); if(S.openFile===ev.path){ vwBody.dataset.path=''; } break; }
     case 'claude.type': {
       if(S.openFile && !ev.keepFile){ S.openFile=null; S.selected=null; }
+      S.browser=null; closeUI(true);
       S.pointerHidden=true;
       var n=typed(ev.text.length, Math.min(1,f/0.86));
       if(f<0.97){ S.input=ev.text.slice(0,n); }
@@ -543,8 +653,9 @@ function apply(item, f){
       if(f>=1 && ev.keep===false) S.spinner=null;
       break; }
     case 'claude.tool': {
-      var rec=S._tools&&S._tools[i]; if(!rec){ rec={kind:'tool',name:ev.name,arg:ev.arg,result:ev.result,status:ev.status,diff:ev.diff,showRes:false,diffShown:0}; S._tools=S._tools||{}; S._tools[i]=rec; S.ccEvents.push(rec); }
-      rec.showRes=f>=0.45; if(ev.diff) rec.diffShown=Math.round(Math.max(0,(f-0.45)/0.55)*ev.diff.length);
+      var rec=S._tools&&S._tools[i]; if(!rec){ rec={kind:'tool',name:ev.name,arg:ev.arg,result:ev.result,status:ev.status,diff:ev.diff,sub:ev.sub&&ev.sub.length?ev.sub:null,showRes:false,diffShown:0,subShown:0}; S._tools=S._tools||{}; S._tools[i]=rec; S.ccEvents.push(rec); }
+      if(rec.sub){ rec.subShown=Math.round(Math.min(1,Math.max(0,(f-0.08)/0.52))*rec.sub.length); rec.showRes=f>=0.7; if(ev.diff) rec.diffShown=Math.round(Math.max(0,(f-0.7)/0.3)*ev.diff.length); }
+      else { rec.showRes=f>=0.45; if(ev.diff) rec.diffShown=Math.round(Math.max(0,(f-0.45)/0.55)*ev.diff.length); }
       if(S.spinner) S.spinner={verb:S.spinner.verb,glyph:['·','✢','✳','✶','✻','✽'][Math.floor(f*6)%6],secs:S.spinner.secs};
       break; }
     case 'claude.text': {
@@ -570,7 +681,40 @@ function apply(item, f){
       }
       if(f>=0.999 && S.termTabs[S.termSel] && ev.cmd && !ev.keepTab) S.termTabs[S.termSel].name=cmd.split(' ')[0];
       break; }
+    case 'chapter': { S.chapter=ev.n; break; }
+    case 'status.set': {
+      /* any subset of the status-line fields; absolute values, so re-applying is idempotent */
+      ['contextPct','sessionPct','limitLabel','resets','model','effort','mode','modeGlyph','modeColor','gitBranch','gitDirty','artifactsRow'].forEach(function(k){ if(ev[k]!==undefined) S.status[k]=ev[k]; });
+      if(ev.weeklyPct!==undefined){ S.status.sessionPct=ev.weeklyPct; S.status.limitLabel='Weekly (7d)'; }
+      break; }
+    case 'claude.ui': {
+      var ui=S._ui&&S._ui[i]; if(!ui){ ui={kind:'ui',title:ev.title||'',lines:ev.lines||[],hint:ev.hint||'',dismiss:!!ev.dismiss,shown:0,closed:false}; S._ui=S._ui||{}; S._ui[i]=ui; S.ccEvents.push(ui); }
+      ui.shown=Math.round(Math.min(1,f/0.85)*ui.lines.length);
+      S.pointerHidden=true;
+      break; }
+    case 'claude.ui.close': { if(f>=0.5) closeUI(false); break; }
+    case 'claude.clear': {
+      if(f>=0.5){ S.ccEvents=[]; S.spinner=null; S.welcomeHidden=true; S.input=''; }
+      break; }
+    case 'browser.open': {
+      /* the window appears at once (blank tab), the pointer travels to the omnibox, then the page "loads" */
+      var bkey=(ev.url||'')+'\n'+(ev.image||'');
+      S.pointer={sel:'#bwUrl',dx:40};
+      if(f<0.35){ if(!S.browser||S.browser.key!==bkey){ S.browser={key:bkey,url:ev.url||'',title:ev.title||'',image:ev.image||'',loading:true}; } S.pointerHidden=false; }
+      else { if(!S.browser||S.browser.key!==bkey||S.browser.loading){ if(S.browser&&S.browser.loading) click(); S.browser={key:bkey,url:ev.url||'',title:ev.title||'',image:ev.image||'',loading:false}; } S.pointerHidden=f>=0.6; }
+      break; }
+    case 'browser.close': {
+      if(f<0.5){ if(S.browser){ S.pointerHidden=false; S.pointer={sel:'#bwClose',dx:5}; } }
+      else if(S.browser){ click(); S.browser=null; S.pointerHidden=true; }
+      break; }
   }
+}
+/* closes claude.ui cards: all=true closes every dismissable card (what the next claude.type does),
+   false closes only the most recent open card whatever its dismiss flag (claude.ui.close) */
+function closeUI(dismissableOnly){
+  var last=null;
+  S.ccEvents.forEach(function(e){ if(e.kind==='ui'&&!e.closed){ if(dismissableOnly){ if(e.dismiss) e.closed=true; } else last=e; } });
+  if(!dismissableOnly && last) last.closed=true;
 }
 var needScroll=null;
 function click(){ ptr.classList.remove('click'); void ptr.offsetWidth; ptr.classList.add('click'); }
@@ -592,6 +736,7 @@ function addTreeNode(path){
 
 /* ── playback ───────────────────────────────────────────────────────── */
 var t=0, playing=true, speed=1, speeds=[0.5,1,1.5,2,3], lastTs=null, applied=-1, scrubbing=false, caps=true;
+var holdCh=-1;   /* index of the chapter whose last frame we are parked on (auto-pause / &end=1): playing on from there crosses into the next chapter without pausing again */
 function replayTo(time, hard){
   // hard: rebuild from zero (backwards scrub / restart)
   if(hard){ reset(); applied=-1; ptr.classList.add('nomove'); }
@@ -604,19 +749,68 @@ function replayTo(time, hard){
   renderAll();
   if(needScroll!=null && S.openFile){ var row=vwBody.querySelector('.vw-line[data-ln="'+needScroll+'"]'); if(row){ vwBody.scrollTo({top:Math.max(0,row.offsetTop-vwBody.offsetTop-8),behavior:hard?'auto':'smooth'}); } needScroll=null; renderThumb(); }
   if(hard){ void ptr.offsetWidth; ptr.classList.remove('nomove'); }
-  var idx=stepIndex(time); $('stepLabel').textContent=(idx+1)+' / '+beats.length;
+  var idx=stepIndex(time), ch=chapterAt(time);
+  if(ch){ /* chapter-relative step count: Ch 14/29 · 3/9 */
+    var cb=chapterBeats(ch), ci=-1; for(var q=0;q<cb.length;q++){ if(cb[q].start<=time) ci=q; }
+    $('stepLabel').textContent='Ch '+ch.n+'/'+CHAPTERS.length+' · '+(ci+1)+'/'+cb.length;
+    if(chSel.value!==String(ch.n)) chSel.value=String(ch.n);
+    syncDeckLink(ch);
+  } else $('stepLabel').textContent=(idx+1)+' / '+beats.length;
   if(!scrubbing) $('scrub').value=String(Math.round(TL.total?time/TL.total*1000:0));
   capEl.classList.toggle('off',!caps);
 }
 var beats=TL.filter(function(it){return it.dur>0;});
 function stepIndex(time){ var idx=-1; for(var k=0;k<beats.length;k++){ if(beats[k].start<=time) idx=k; } return idx; }
+function chapterBeats(ch){ return beats.filter(function(b){ return b.start>=ch.start && b.start<ch.end; }); }
 function setPlaying(p){ playing=p; $('playBtn').textContent=p?'⏸':'▶'; }
-function seek(time, hard){ var back=time<t; t=Math.max(0,Math.min(TL.total,time)); replayTo(t, hard||back); }
+function seek(time, hard){ var back=time<t; holdCh=-1; t=Math.max(0,Math.min(TL.total,time)); replayTo(t, hard||back); }
+function seekChapter(key, play){
+  var ch=findChapter(key); if(!ch) return false;
+  seek(ch.start, true); setPlaying(!!play); return true;
+}
 function tick(ts){
   if(lastTs===null) lastTs=ts; var dt=ts-lastTs; lastTs=ts;
-  if(playing){ t+=dt*speed; if(t>=TL.total){ t=TL.total; setPlaying(false); } replayTo(t,false); }
+  if(playing){
+    var t0=t, c0=PAUSE_AT_END?chapterIdx(t0):-1;
+    t+=dt*speed; if(t>=TL.total){ t=TL.total; setPlaying(false); }
+    /* auto-pause on the last frame of a chapter; when we are parked on that frame already (holdCh), Space plays on into the next chapter */
+    if(c0>=0 && chapterIdx(t)!==c0){ if(holdCh===c0){ holdCh=-1; } else { t=CHAPTERS[c0].end-1; holdCh=c0; setPlaying(false); } }
+    replayTo(t,false);
+  }
   requestAnimationFrame(tick);
 }
+/* chapter picker + deck link */
+var chSel=$('chSel'), deckLink=$('deckLink');
+if(CHAPTERS.length){
+  $('chBox').hidden=false; document.body.classList.add('has-chapters');
+  chSel.innerHTML=CHAPTERS.map(function(c){ return '<option value="'+esc(String(c.n))+'">'+esc(c.n+' · '+c.title)+'</option>'; }).join('');
+  chSel.addEventListener('change',function(){ seekChapter(this.value, playing); this.blur(); });
+  $('chPrev').addEventListener('click',function(){ var k=chapterIdx(t); if(k<0) return; var ch=CHAPTERS[k]; var target=(t-ch.start>1500||k===0)?ch:CHAPTERS[k-1]; seekChapter(target.n, playing); });
+  $('chNext').addEventListener('click',function(){ var k=chapterIdx(t); var nx=CHAPTERS[k+1]; if(nx) seekChapter(nx.n, playing); else seek(TL.total,false); });
+  $('keysLabel').textContent='Space play · [ ] chapter · ←/→ step · C captions · R restart';
+}
+function syncDeckLink(ch){
+  if(!(META.deck&&META.deck.href)) return;
+  var base=String(META.deck.href).split('#')[0];   /* any fragment on meta.deck.href is replaced by the chapter's slide */
+  var href=base+(ch&&ch.slide!=null?'#'+ch.slide:''), txt='📑 '+(META.deck.label||'Slide')+(ch&&ch.slide!=null?' '+ch.slide:'')+' ↗';
+  if(deckLink.getAttribute('href')!==href) deckLink.href=href;
+  if(deckLink.textContent!==txt) deckLink.textContent=txt;
+  deckLink.hidden=false;
+}
+if(META.deck&&META.deck.href){
+  deckLink.addEventListener('click',function(e){
+    var ch=chapterAt(t);
+    if(window.opener && !window.opener.closed && ch && ch.slide!=null){
+      /* opened from the deck: tell it to turn to the slide instead of loading a second copy */
+      e.preventDefault(); try{ window.opener.postMessage({type:'rtDeck.goto',slide:ch.slide},'*'); window.opener.focus(); }catch(err){}
+    }
+  });
+  syncDeckLink(chapterAt(0));
+}
+window.addEventListener('message',function(e){
+  var d=e.data; if(!d||typeof d!=='object') return;
+  if(d.type==='rtDemo.chapter'){ seekChapter(d.chapter, !!d.play); }
+});
 $('playBtn').addEventListener('click',function(){ if(t>=TL.total){ seek(0,true); } setPlaying(!playing); });
 $('backBtn').addEventListener('click',function(){ var idx=stepIndex(t-1); var target=idx>0?beats[idx-1].start:0; if(idx>=0 && t-beats[idx].start>600) target=beats[idx].start; seek(target,true); });
 $('fwdBtn').addEventListener('click',function(){ var idx=stepIndex(t); var nx=beats[idx+1]; seek(nx?nx.start:TL.total,false); });
@@ -626,24 +820,37 @@ $('scrub').addEventListener('input',function(){ seek(Number(this.value)/1000*TL.
 $('scrub').addEventListener('pointerup',function(){ scrubbing=false; });
 $('capBtn').addEventListener('click',function(){ caps=!caps; capEl.classList.toggle('off',!caps); });
 document.addEventListener('keydown',function(e){
-  if(e.target.tagName==='INPUT') return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
   if(e.code==='Space'){ e.preventDefault(); $('playBtn').click(); }
   else if(e.key==='ArrowRight'){ e.preventDefault(); $('fwdBtn').click(); }
   else if(e.key==='ArrowLeft'){ e.preventDefault(); $('backBtn').click(); }
+  else if(e.key===']' && CHAPTERS.length){ e.preventDefault(); $('chNext').click(); }
+  else if(e.key==='[' && CHAPTERS.length){ e.preventDefault(); $('chPrev').click(); }
   else if(e.key==='c'||e.key==='C'){ $('capBtn').click(); }
   else if(e.key==='r'||e.key==='R'){ seek(0,true); setPlaying(true); }
   else if(e.key==='f'||e.key==='F'){ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); }
 });
-window.addEventListener('resize',function(){ renderPointer(); renderThumb(); });
+window.addEventListener('resize',function(){ ccScroll.scrollTop=ccScroll.scrollHeight; renderPointer(); renderThumb(); });
 $('titleLabel').textContent=META.title||'';
-if(META.deepDive&&META.deepDive.href){ var dl=$('deepLink'); dl.href=META.deepDive.href; dl.textContent='📄 '+(META.deepDive.label||'Deep dive')+' ↗'; dl.hidden=false; }
+/* meta.deck (per-chapter slide link) wins over meta.deepDive when both are set */
+if(META.deepDive&&META.deepDive.href&&!(META.deck&&META.deck.href)){ var dl=$('deepLink'); dl.href=META.deepDive.href; dl.textContent='📄 '+(META.deepDive.label||'Deep dive')+' ↗'; dl.hidden=false; }
 document.title=META.title||document.title;
 var qs=new URLSearchParams(location.search);
 reset(); replayTo(0,true);
+var startPlaying=null;
 if(qs.get('t')){ seek(Number(qs.get('t')),true); }
 if(qs.get('step')){ var b=beats[Number(qs.get('step'))-1]; if(b){ var fr=qs.get('frac')!=null?Number(qs.get('frac')):1; seek(b.start+Math.min(b.dur,Math.max(0,b.dur*fr-(fr>=1?1:0))),true); } }
-window.__demo={beats:beats,total:TL.total,seek:seek,state:function(){return S;}};
-if(qs.get('paused')==='1'||qs.get('step')||qs.get('t')) setPlaying(false); else setPlaying(META.autoplay!==false);
+/* ?chapter=<n|id> or ?slide=N (the deck's own numbering): paused on the chapter's first frame unless &play=1; &end=1 = its last frame */
+var chq=qs.get('chapter')!=null?findChapter(qs.get('chapter')):(qs.get('slide')!=null?chapterForSlide(qs.get('slide')):null);
+if(chq){
+  if(qs.get('end')==='1'){ seek(Math.max(chq.start, chq.end-1),true); holdCh=CHAPTERS.indexOf(chq); startPlaying=false; }
+  else { seek(chq.start,true); startPlaying=qs.get('play')==='1'; }
+}
+window.__demo={beats:beats,total:TL.total,seek:seek,state:function(){return S;},
+  chapters:CHAPTERS, seekChapter:seekChapter, pauseAtChapterEnd:PAUSE_AT_END,
+  current:function(){ var ch=chapterAt(t); return {chapter:ch?ch.n:null, id:ch?ch.id:null, slide:ch?ch.slide:null, step:stepIndex(t)+1, t:Math.round(t), playing:playing}; }};
+if(startPlaying!==null) setPlaying(startPlaying);
+else if(qs.get('paused')==='1'||qs.get('step')||qs.get('t')) setPlaying(false); else setPlaying(META.autoplay!==false);
 requestAnimationFrame(tick);
 })();
 </script>

@@ -15,12 +15,17 @@ What it does (stdlib only):
     reports `problems` (won't play) and `warnings` (will play, but check);
   * prints the beat table — every event's start/end in ms, the total, and
     ready-made `?t=<ms>&paused=1` QA URLs — so nobody hand-sums durations;
+  * validates `chapter` markers (n from 1 upward, unique ids, integer slide),
+    prints the chapter table (start/end/secs, warns outside 20–75 s) and
+    `?chapter=N&paused=1` / `&end=1` QA URLs;
+  * embeds the `images` map (browser.open pages) as data URIs, and reads
+    `file.write.fromPath` content from disk;
   * embeds it all into assets/ide-template.html and writes ONE self-contained
     HTML file — the deliverable is a local file, not a published artifact.
 
 Timeline schema: see ../references/timeline-schema.md
 """
-import argparse, json, os, re, sys
+import argparse, base64, json, mimetypes, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "assets", "ide-template.html")
@@ -29,22 +34,28 @@ DEFAULT_IGNORE = {".git", ".DS_Store", "__pycache__", ".venv", ".pytest_cache", 
 CHILDLESS = {"node_modules", "dist", "build", ".playwright-cli", "test-results", ".venv", "coverage"}
 MAX_ENTRIES = 80        # per directory — the sidebar shows at most this many rows of one folder
 MAX_FILE_LINES = 600    # per opened file — longer files are cut with a marker line
+IMAGE_WARN_BYTES = 400 * 1024   # an embedded image above this gets a warning (the file is one HTML)
+CHAPTER_MIN_S, CHAPTER_MAX_S = 20, 75   # a chapter outside this range gets a warning
 
 EVENT_TYPES = {
-    "caption", "wait", "pointer.hide",
+    "caption", "wait", "pointer.hide", "chapter",
     "tree.expand", "tree.collapse",
     "file.open", "file.close", "file.scroll", "file.highlight", "file.write",
     "claude.show", "claude.type", "claude.status", "claude.tool", "claude.text",
-    "claude.notice", "claude.right", "claude.done",
+    "claude.notice", "claude.right", "claude.done", "claude.clear", "claude.ui", "claude.ui.close",
+    "status.set", "browser.open", "browser.close",
     "term.tab", "term.cmd", "term.clear",
 }
 REQUIRED = {
     "caption": ["text"], "tree.expand": ["path"], "tree.collapse": ["path"],
     "file.open": ["path"], "file.scroll": ["line"], "file.highlight": ["from"],
-    "file.write": ["path", "content"], "claude.type": ["text"], "claude.tool": ["name"],
+    "file.write": ["path"], "claude.type": ["text"], "claude.tool": ["name"],
     "claude.text": ["text"], "claude.notice": ["text"], "claude.right": ["text"],
     "term.cmd": ["cmd"],
+    "chapter": ["n", "title"], "claude.ui": ["lines"], "browser.open": ["url"],
 }
+STATUS_FIELDS = {"contextPct", "sessionPct", "weeklyPct", "limitLabel", "resets", "model", "effort",
+                 "mode", "modeGlyph", "modeColor", "gitBranch", "gitDirty", "artifactsRow"}
 
 
 def duration_of(ev, type_ms=58, stream_ms=9):
@@ -59,18 +70,41 @@ def duration_of(ev, type_ms=58, stream_ms=9):
         "file.close": 800, "claude.show": 800, "claude.status": 1200,
         "claude.done": 500, "claude.notice": 600, "claude.right": 400,
         "term.tab": 800, "term.clear": 300, "file.write": 700, "pointer.hide": 200,
+        "chapter": 0, "claude.clear": 400, "claude.ui.close": 300, "status.set": 300,
+        "browser.open": 1200, "browser.close": 600,
     }
     if t in table:
         return table[t]
     if t == "claude.type":
         return 350 + len(ev.get("text", "")) * type_ms + 450
     if t == "claude.tool":
-        return 700 + (len(ev["diff"]) * 90 if ev.get("diff") else 0)
+        return 700 + (len(ev["diff"]) * 90 if ev.get("diff") else 0) + (len(ev["sub"]) * 350 if ev.get("sub") else 0)
     if t == "claude.text":
         return max(700, len(ev.get("text", "")) * stream_ms)
+    if t == "claude.ui":
+        return 600 + 40 * len(ev.get("lines") or [])
     if t == "term.cmd":
         return 400 + len(ev.get("cmd", "")) * (type_ms + 8) + 350 + out_lines * 70
     return 500
+
+
+def strip_fragment(href):
+    """'deck.html#14' / 'deck.html?slide=14' -> 'deck.html' for the existence check."""
+    return re.split(r"[#?]", href, maxsplit=1)[0]
+
+
+def load_image(spec, root):
+    """Return (data_uri, size_bytes). spec is a data: URI (passed through), an absolute path,
+    or a path relative to --project-root."""
+    if isinstance(spec, str) and spec.startswith("data:"):
+        return spec, len(spec)
+    p = spec if os.path.isabs(spec) else os.path.join(root, spec)
+    if not os.path.isfile(p):
+        raise OSError(f"image not found: {p}")
+    mime = mimetypes.guess_type(p)[0] or "application/octet-stream"
+    with open(p, "rb") as f:
+        raw = f.read()
+    return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}", len(raw)
 
 
 def term_cmd_min_ms(ev, type_ms=58):
@@ -156,10 +190,67 @@ def main():
     problems, warnings = [], []
     type_ms = int(meta.get("typeMs", 58)); stream_ms = int(meta.get("streamMs", 9))
 
+    # images: top-level map name -> path (relative to --project-root, absolute, or a data: URI);
+    # embedded as data URIs so the demo stays one file
+    images = {}
+    for name, spec in (tl.get("images") or {}).items():
+        try:
+            uri, size = load_image(spec, root)
+            images[name] = uri
+            if size > IMAGE_WARN_BYTES:
+                warnings.append(f"images.{name}: {size // 1024} KB — above {IMAGE_WARN_BYTES // 1024} KB; consider a JPEG q80 / smaller frame")
+        except OSError as e:
+            problems.append(f"images.{name}: {e}")
+
+    # file.write.fromPath: read the content from disk at build time (an absolute path, typically the
+    # post-edit capture copy) so nobody pastes file bodies into JSON
+    for i, ev in enumerate(events):
+        if ev.get("t") == "file.write" and "content" not in ev:
+            fp = ev.get("fromPath")
+            if not fp:
+                problems.append(f"event {i} (file.write): needs content or fromPath"); continue
+            try:
+                with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                    ev["content"] = f.read()
+                ev.pop("fromPath", None)
+            except OSError as e:
+                problems.append(f"event {i} (file.write): cannot read fromPath {fp!r}: {e}")
+
     written = {ev["path"] for ev in events if ev.get("t") == "file.write" and "path" in ev}
     written_so_far = set()
     file_lines = {}   # path -> line count as embedded
     open_file = None
+
+    # chapters: n strictly increasing from 1, unique ids, integer slide, nothing playable before the first one
+    chapter_evs = [(i, ev) for i, ev in enumerate(events) if ev.get("t") == "chapter"]
+    if chapter_evs:
+        first_i = chapter_evs[0][0]
+        orphans = [i for i, ev in enumerate(events[:first_i]) if ev.get("t") != "chapter"]
+        if orphans:
+            problems.append(f"events {orphans[0]}..{orphans[-1]} come before the first chapter — every beat must belong to a chapter (move the first chapter marker to event 0)")
+        seen_ids, prev_n = {}, 0
+        for k, (i, ev) in enumerate(chapter_evs):
+            n = ev.get("n")
+            if not isinstance(n, int) or isinstance(n, bool):
+                problems.append(f"event {i} (chapter): n must be an integer, got {n!r}"); continue
+            if k == 0 and n != 1:
+                problems.append(f"event {i} (chapter): the first chapter must be n=1, got {n}")
+            if n <= prev_n:
+                problems.append(f"event {i} (chapter): n={n} is not greater than the previous chapter's {prev_n}")
+            elif prev_n and n != prev_n + 1:
+                warnings.append(f"event {i} (chapter): n jumps from {prev_n} to {n}")
+            prev_n = max(prev_n, n) if isinstance(n, int) else prev_n
+            cid = ev.get("id")
+            if cid is not None:
+                if not isinstance(cid, str) or not cid:
+                    problems.append(f"event {i} (chapter): id must be a non-empty string")
+                elif cid in seen_ids:
+                    problems.append(f"event {i} (chapter): duplicate id {cid!r} (also chapter {seen_ids[cid]})")
+                else:
+                    seen_ids[cid] = n
+            sl = ev.get("slide")
+            if sl is not None and (not isinstance(sl, int) or isinstance(sl, bool)):
+                problems.append(f"event {i} (chapter): slide must be an integer, got {sl!r}")
 
     want_dirs = set()
     for p in meta.get("expanded", []):
@@ -172,6 +263,30 @@ def main():
         if missing:
             problems.append(f"event {i} ({t}): missing required field(s) {', '.join(map(repr, missing))}")
             continue
+        if t == "claude.ui":
+            if not isinstance(ev["lines"], list) or not all(isinstance(l, str) for l in ev["lines"]):
+                problems.append(f"event {i} (claude.ui): lines must be a list of HTML strings")
+        if t == "status.set":
+            unknown = sorted(set(ev) - STATUS_FIELDS - {"t", "ms"})
+            if unknown:
+                warnings.append(f"event {i} (status.set): unknown field(s) {', '.join(unknown)} are ignored")
+            if len(set(ev) & STATUS_FIELDS) == 0:
+                problems.append(f"event {i} (status.set): sets nothing — give at least one of {', '.join(sorted(STATUS_FIELDS))}")
+        if t == "browser.open":
+            img = ev.get("image")
+            if img is None:
+                warnings.append(f"event {i} (browser.open): no image — the page will be blank white")
+            elif img not in images:
+                try:   # a direct path is auto-registered under its own name
+                    uri, size = load_image(img, root)
+                    images[img] = uri
+                    if size > IMAGE_WARN_BYTES:
+                        warnings.append(f"event {i} (browser.open): image {img!r} is {size // 1024} KB — above {IMAGE_WARN_BYTES // 1024} KB")
+                except OSError:
+                    problems.append(f"event {i} (browser.open): image {img!r} is neither a key in `images` nor a readable path")
+        if t == "claude.tool" and ev.get("sub") is not None:
+            if not isinstance(ev["sub"], list) or not all(isinstance(s, dict) and s.get("name") for s in ev["sub"]):
+                problems.append(f"event {i} (claude.tool): sub must be a list of {{name, arg}} rows")
         if t in ("tree.expand", "tree.collapse"):
             want_dirs.add(ev["path"]); want_dirs.update(parents(ev["path"]))
         if t in ("file.open", "file.write"):
@@ -199,7 +314,7 @@ def main():
                 problems.append(f"event {i}: file.open line {ev['line']} > {open_file} has {file_lines[open_file]} lines")
         if t == "file.write":
             written_so_far.add(ev["path"])
-            file_lines[ev["path"]] = len(str(ev["content"]).split("\n"))
+            file_lines[ev["path"]] = len(str(ev.get("content", "")).split("\n"))
         if t in ("file.close", "claude.show"):
             open_file = None
         if t in ("file.scroll", "file.highlight"):
@@ -219,9 +334,11 @@ def main():
             warnings.append(f"event {i}: term.cmd ms={ev['ms']} is below its natural {term_cmd_min_ms(ev, type_ms)} ms — it will play faster than a person types")
 
     dd = meta.get("deepDive")
-    if dd and dd.get("href") and not re.match(r"^https?://", dd["href"]):
-        if not os.path.exists(os.path.join(final_dir, dd["href"])):
-            problems.append(f"meta.deepDive.href {dd['href']!r} does not exist in {final_dir} — the link would 404 (use --final-dir if the file will be moved)")
+    for key, link in (("deepDive", dd), ("deck", meta.get("deck"))):
+        if link and link.get("href") and not re.match(r"^https?://", link["href"]):
+            target = strip_fragment(link["href"])
+            if not target or not os.path.exists(os.path.join(final_dir, target)):
+                problems.append(f"meta.{key}.href {link['href']!r} does not exist in {final_dir} — the link would 404 (use --final-dir if the file will be moved)")
 
     ignore = set(DEFAULT_IGNORE) | {s for s in args.ignore.split(",") if s}
     tree = build_tree(root, want_dirs, ignore, args.tree_depth, warnings)
@@ -242,13 +359,29 @@ def main():
     beats, t0 = [], 0
     for i, ev in enumerate(events):
         d = duration_of(ev, type_ms, stream_ms)
-        label = ev.get("text") or ev.get("path") or ev.get("cmd") or ev.get("name") or ""
+        label = ev.get("text") or ev.get("title") or ev.get("path") or ev.get("cmd") or ev.get("name") or ev.get("url") or ev.get("mode") or ""
         beats.append({"i": i, "t": ev.get("t"), "start": t0, "end": t0 + d, "label": str(label)[:60]})
         t0 += d
     qa_base = args.qa_base or f"http://localhost:8000/{os.path.basename(out)}"
     qa = [f"{qa_base}?t={b['end'] - 1}&paused=1  # {b['i']} {b['t']} {b['label']}" for b in beats if b["end"] > b["start"] and b["t"] not in ("wait", "pointer.hide")]
 
-    data = {"meta": meta, "tree": tree, "files": files, "events": events}
+    # chapter table — a chapter runs from its marker to the next marker (or the end)
+    chapters, qa_ch = [], []
+    ch_beats = [b for b in beats if b["t"] == "chapter"]
+    for k, b in enumerate(ch_beats):
+        ev = events[b["i"]]
+        end = ch_beats[k + 1]["start"] if k + 1 < len(ch_beats) else t0
+        secs = round((end - b["start"]) / 1000, 1)
+        chapters.append({"n": ev.get("n"), "id": ev.get("id"), "title": ev.get("title"), "slide": ev.get("slide"),
+                         "start_ms": b["start"], "end_ms": end, "secs": secs})
+        if secs < CHAPTER_MIN_S:
+            warnings.append(f"chapter {ev.get('n')} ({ev.get('title')}) is only {secs}s — under {CHAPTER_MIN_S}s")
+        elif secs > CHAPTER_MAX_S:
+            warnings.append(f"chapter {ev.get('n')} ({ev.get('title')}) is {secs}s — over {CHAPTER_MAX_S}s, consider splitting")
+        qa_ch.append(f"{qa_base}?chapter={ev.get('n')}&paused=1  # ch {ev.get('n')} first frame · {ev.get('title')}")
+        qa_ch.append(f"{qa_base}?chapter={ev.get('n')}&end=1  # ch {ev.get('n')} last frame")
+
+    data = {"meta": meta, "tree": tree, "files": files, "events": events, "images": images}
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     with open(TEMPLATE, "r", encoding="utf-8") as f:
         html = f.read()
@@ -265,10 +398,14 @@ def main():
         "files_embedded": sorted(files.keys()),
         "tree_top_level": len(tree),
         "deep_dive_link": (dd or {}).get("href"),
+        "deck_link": (meta.get("deck") or {}).get("href"),
+        "images_embedded": sorted(images.keys()),
         "problems": problems,
         "warnings": warnings,
+        "chapters": chapters,
         "beats": beats,
         "qa_urls": qa,
+        "qa_urls_chapters": qa_ch,
         "bytes": len(html),
     }, indent=2, ensure_ascii=False))
     if problems:
