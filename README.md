@@ -77,6 +77,12 @@ and run level so they render correctly in Word, the web preview and QuickLook. A
 a .docx that "isn't aligned right" or reads backwards. Ships a build script template and a list of
 known pitfalls.
 
+### `agentnet-ide`
+
+AgentNet - IDE: a mod for the Claude desktop app's Code tab. A theme for the chat, and one tab
+beside it with Sessions, Changes (Git), Prompts, Board, Activity and Settings. Its source is in a
+separate, private repository, so installing it works only for accounts that can read that repository.
+
 ## Installing this marketplace
 
 Inside Claude Code, add this repo as a plugin marketplace:

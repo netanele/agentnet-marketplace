@@ -88,6 +88,22 @@
         "docx",
         "word"
       ]
+    },
+    {
+      "name": "agentnet-ide",
+      "source": {
+        "source": "github",
+        "repo": "netanele/AgentNet-IDE"
+      },
+      "description": "AgentNet - IDE: a theme for the Claude desktop Code tab and one tab beside the chat with Sessions, Changes (Git), Prompts, Board, Activity and Settings. Lives in a private repository.",
+      "category": "productivity",
+      "tags": [
+        "claude code",
+        "desktop",
+        "mod",
+        "git",
+        "sessions"
+      ]
     }
   ]
 }

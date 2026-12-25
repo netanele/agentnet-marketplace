@@ -169,6 +169,13 @@ Model-invocable skill for Hebrew right-to-left Word documents built with docx-js
 - `references/recipe.md` — the helpers, fonts and mixed-language rules.
 - `references/pitfalls.md` — symptoms and fixes for RTL rendering problems.
 
+### `agentnet-ide` (source in another repository)
+
+The only entry whose `source` is not a folder here: it points at the private GitHub repository
+`netanele/AgentNet-IDE`, where the plugin (a mod with function hooks, tests and docs) is
+developed. Nothing of it lives in this repo; change it there. It is registered in the manifest in
+addition to the seven plugins counted above.
+
 ## Working on this repo
 
 - Changes here are prompt-engineering changes, not code changes: there's nothing to compile, and
