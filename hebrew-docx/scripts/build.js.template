@@ -9,6 +9,9 @@
  *      Hebrew (complex script) face inherits the same size/weight as the Latin one.
  */
 const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
 const {
   Document, Packer, Paragraph, TextRun, ImageRun,
   AlignmentType, HeadingLevel, PageBreak, BorderStyle,
@@ -197,28 +200,34 @@ const doc = new Document({
 });
 
 Packer.toBuffer(doc).then((buf) => {
-  fs.writeFileSync(OUT_PATH, buf);
+  const outPath = path.resolve(OUT_PATH);
+  fs.writeFileSync(outPath, buf);
   // Post-process: inject <w:bidi/> into sectPr (docx-js doesn't expose this).
   // Without section-level bidi, some renderers (OneDrive, QuickLook) fall back
   // to LTR alignment interpretation for the whole section.
-  const { execSync } = require("child_process");
-  const tmpDir = "/tmp/docx-rtl-build/_unpack";
-  execSync(`rm -rf "${tmpDir}" && mkdir -p "${tmpDir}" && cd "${tmpDir}" && unzip -q "${OUT_PATH}"`);
-  const docXmlPath = `${tmpDir}/word/document.xml`;
-  let xml = fs.readFileSync(docXmlPath, "utf8");
-  // Insert <w:bidi/> immediately BEFORE <w:docGrid/> per OOXML CT_SectPr schema
-  // order: ... cols → formProt → vAlign → noEndnote → titlePg → textDirection
-  // → bidi → rtlGutter → docGrid → ...
-  xml = xml.replace(/(<w:sectPr[^>]*>)([\s\S]*?)(<w:docGrid)/g,
-    (m, open, middle, gridOpen) => {
-      if (middle.includes("<w:bidi/>")) return m;
-      return `${open}${middle}<w:bidi/>${gridOpen}`;
-    });
-  // Fallback: if no docGrid, append bidi just before </w:sectPr>
-  xml = xml.replace(/(<w:sectPr[^>]*>(?:(?!<w:bidi\/>)[\s\S])*?)(<\/w:sectPr>)/g,
-    (m, body, close) => body.includes("<w:bidi/>") ? m : `${body}<w:bidi/>${close}`);
-  fs.writeFileSync(docXmlPath, xml);
-  // Repack
-  execSync(`cd "${tmpDir}" && zip -q -r "${OUT_PATH}" . -x "*.DS_Store"`);
-  console.log("OK:", OUT_PATH, "(", fs.statSync(OUT_PATH).size, "bytes ) — sectPr bidi injected");
+  // The unpack folder is private to this run (mkdtemp, mode 0700) and removed at
+  // the end; unzip and zip get their arguments as a list, never through a shell.
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "docx-rtl-"));
+  try {
+    execFileSync("unzip", ["-q", outPath, "-d", tmpDir]);
+    const docXmlPath = path.join(tmpDir, "word", "document.xml");
+    let xml = fs.readFileSync(docXmlPath, "utf8");
+    // Insert <w:bidi/> immediately BEFORE <w:docGrid/> per OOXML CT_SectPr schema
+    // order: ... cols → formProt → vAlign → noEndnote → titlePg → textDirection
+    // → bidi → rtlGutter → docGrid → ...
+    xml = xml.replace(/(<w:sectPr[^>]*>)([\s\S]*?)(<w:docGrid)/g,
+      (m, open, middle, gridOpen) => {
+        if (middle.includes("<w:bidi/>")) return m;
+        return `${open}${middle}<w:bidi/>${gridOpen}`;
+      });
+    // Fallback: if no docGrid, append bidi just before </w:sectPr>
+    xml = xml.replace(/(<w:sectPr[^>]*>(?:(?!<w:bidi\/>)[\s\S])*?)(<\/w:sectPr>)/g,
+      (m, body, close) => body.includes("<w:bidi/>") ? m : `${body}<w:bidi/>${close}`);
+    fs.writeFileSync(docXmlPath, xml);
+    // Repack into the same file
+    execFileSync("zip", ["-q", "-r", outPath, ".", "-x", "*.DS_Store"], { cwd: tmpDir });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  console.log("OK:", outPath, "(", fs.statSync(outPath).size, "bytes ) — sectPr bidi injected");
 });
