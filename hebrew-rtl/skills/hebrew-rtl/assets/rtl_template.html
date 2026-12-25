@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- RTL print template. Render with headless Chromium (--print-to-pdf) or WeasyPrint.
+     Root is dir="rtl" lang="he"; the browser does correct bidi. Replace the
+     {{PLACEHOLDERS}}. Wrap phones/emails/URLs in <bdi> so they never reorder. -->
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 20mm; }
+  html { direction: rtl; }
+  body {
+    font-family: "David", "David CLM", "Frank Ruehl CLM", "Arial", sans-serif;
+    font-size: 12pt; line-height: 1.5; color: #1a1a1a; text-align: right;
+    direction: rtl;
+  }
+  h1 { color: #1F4E79; font-size: 20pt; margin: 0 0 4pt; }
+  h2 { color: #2E5496; font-size: 14pt; margin: 16pt 0 6pt; }
+  .sub { color: #404040; font-size: 12pt; }
+  .meta { color: #808080; font-size: 10pt; }
+  hr { border: none; border-top: 2px solid #1F4E79; margin: 10pt 0 14pt; }
+  table { width: 100%; border-collapse: collapse; direction: rtl; }
+  th, td { border: 1px solid #BFBFBF; padding: 6pt 8pt; text-align: right; vertical-align: top; }
+  th { background: #1F4E79; color: #fff; }
+  tr:nth-child(even) td { background: #EAF0F7; }
+  bdi, .ltr { direction: ltr; unicode-bidi: isolate; }
+  footer { position: fixed; bottom: 8mm; right: 0; left: 0; text-align: center;
+           color: #808080; font-size: 9pt; border-top: 1px solid #BFBFBF; padding-top: 4pt; }
+</style>
+</head>
+<body>
+  <h1>{{TITLE}}</h1>
+  <div class="sub">{{SUBTITLE}}</div>
+  <div class="meta">{{PREPARED_FOR}} · {{DATE}} · סודי</div>
+  <hr>
+
+  <h2>{{SECTION_HEADING}}</h2>
+  <p>{{BODY_PARAGRAPH}}</p>
+
+  <table>
+    <tr><th>{{COL_RIGHT}}</th><th>{{COL_LEFT}}</th></tr>
+    <tr><td>{{CELL_RIGHT}}</td><td>{{CELL_LEFT}}</td></tr>
+  </table>
+
+  <p>צור קשר: <bdi>name@example.co.il</bdi> · <bdi>050-000-0000</bdi></p>
+
+  <footer>{{ORG}} · {{TITLE}} · עמוד <span class="ltr"></span></footer>
+</body>
+</html>

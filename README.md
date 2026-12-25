@@ -77,6 +77,13 @@ and run level so they render correctly in Word, the web preview and QuickLook. A
 a .docx that "isn't aligned right" or reads backwards. Ships a build script template and a list of
 known pitfalls.
 
+### `hebrew-rtl`
+
+Builds or edits Hebrew (or any right-to-left language) documents so they are right-to-left at the
+document foundation: Word, Excel, PowerPoint, PDF and print-bound HTML. Ships scripts that enforce
+the direction on a finished file and check it. Use `hebrew-docx` for the docx-js build recipe;
+use this one for the other formats and for checking any of them.
+
 ### `agentnet-ide`
 
 AgentNet - IDE: a mod for the Claude desktop app's Code tab. A theme for the chat, and one tab
@@ -100,6 +107,7 @@ Then install whichever plugin(s) you want:
 /plugin install song-lyric-video@agentnet-marketplace
 /plugin install deeper@agentnet-marketplace
 /plugin install hebrew-docx@agentnet-marketplace
+/plugin install hebrew-rtl@agentnet-marketplace
 ```
 
 Plugins normally activate immediately. If a plugin doesn't show up as available, run

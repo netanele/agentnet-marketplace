@@ -90,6 +90,21 @@
       ]
     },
     {
+      "name": "hebrew-rtl",
+      "source": "./hebrew-rtl",
+      "description": "Build or edit Hebrew (or any right-to-left language) Word, Excel, PowerPoint, PDF and print HTML files so they are right-to-left at the document foundation, with scripts that enforce and check it.",
+      "category": "productivity",
+      "tags": [
+        "claude code",
+        "hebrew",
+        "rtl",
+        "docx",
+        "xlsx",
+        "pptx",
+        "pdf"
+      ]
+    },
+    {
       "name": "agentnet-ide",
       "source": {
         "source": "github",

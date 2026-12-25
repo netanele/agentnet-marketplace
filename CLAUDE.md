@@ -169,12 +169,19 @@ Model-invocable skill for Hebrew right-to-left Word documents built with docx-js
 - `references/recipe.md` — the helpers, fonts and mixed-language rules.
 - `references/pitfalls.md` — symptoms and fixes for RTL rendering problems.
 
+### `hebrew-rtl`
+
+Model-invocable skill for right-to-left documents in every Office format, PDF and print HTML. Unlike
+the other plugins here it has its own manifest and the standard layout: `.claude-plugin/plugin.json`
+and `skills/hebrew-rtl/` (SKILL.md, `references/` per format, `scripts/rtl_enforce.py`,
+`scripts/check_rtl.py`, `scripts/rtl_xlsx.py`, `assets/rtl_template.html`). It is registered in the
+manifest in addition to the seven plugins counted above.
+
 ### `agentnet-ide` (source in another repository)
 
 The only entry whose `source` is not a folder here: it points at the private GitHub repository
 `netanele/AgentNet-IDE`, where the plugin (a mod with function hooks, tests and docs) is
-developed. Nothing of it lives in this repo; change it there. It is registered in the manifest in
-addition to the seven plugins counted above.
+developed. Nothing of it lives in this repo; change it there. It is registered in the manifest too.
 
 ## Working on this repo
 
