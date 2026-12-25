@@ -1,0 +1,8 @@
+{
+  "name": "tech-deep-dive-artifact",
+  "version": "1.0.0",
+  "description": "Build a RavTech-themed HTML file that explains a list of technical topics at real engineering depth.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

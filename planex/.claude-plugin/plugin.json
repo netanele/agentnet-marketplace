@@ -1,0 +1,8 @@
+{
+  "name": "planex",
+  "version": "1.0.0",
+  "description": "Autonomous orchestration of plan and execute via claude code Agent Teams.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

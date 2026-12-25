@@ -1,0 +1,8 @@
+{
+  "name": "hebrew-docx",
+  "version": "1.0.0",
+  "description": "Generate Hebrew right-to-left Word .docx files with native-quality formatting via docx-js, and fix documents that render left-to-right or with misplaced punctuation.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

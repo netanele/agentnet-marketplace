@@ -1,0 +1,8 @@
+{
+  "name": "session-terminal-replay",
+  "version": "1.0.0",
+  "description": "Turn the current Claude Code session (and its subagents) into an animated terminal-replay HTML file.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

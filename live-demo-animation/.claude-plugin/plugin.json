@@ -1,0 +1,8 @@
+{
+  "name": "live-demo-animation",
+  "version": "1.0.0",
+  "description": "Turn a technical topic into an animated demo — a local HTML file next to its deep-dive page — in one of two forms chosen with the user: an IDE animation (faithful replica of the Claude Code desktop IDE: file tree · Claude terminal / file viewer · shell) or a Concept animation (RavTech-themed moving diagram of the mechanism).",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

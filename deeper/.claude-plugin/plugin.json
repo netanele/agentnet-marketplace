@@ -1,0 +1,8 @@
+{
+  "name": "deeper",
+  "version": "1.0.0",
+  "description": "Turn a task into a deeper version of itself, not a bigger one: how a top professional in that field would do it, as a rewritten request to approve before any work starts.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

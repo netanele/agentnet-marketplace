@@ -1,0 +1,8 @@
+{
+  "name": "song-lyric-video",
+  "version": "1.0.0",
+  "description": "Make a Hebrew lyric video for a song from an audio file and its lyrics: checks the lyrics against the recording, writes holy names in Tanakh verses as in the source, and renders a .mov with the original audio.",
+  "author": {
+    "name": "Netanel Elbaz"
+  }
+}

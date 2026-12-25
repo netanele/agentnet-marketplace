@@ -19,6 +19,9 @@ more plugin, `bmad-autopilot`, still lives in the repo but is unregistered from 
 - `.claude-plugin/marketplace.json` — the marketplace manifest. Every plugin must be registered
   here with `name`, `source` (relative path), `description`, `category`, `tags`. This is the file
   Claude Code reads to discover what's installable from this marketplace.
+- `<plugin-name>/.claude-plugin/plugin.json` — the plugin's own manifest (`name`, `version`,
+  `description`, `author`). It is what lets the plugin be saved to a claude.ai account; bump its
+  `version` when the plugin changes.
 - `<plugin-name>/SKILL.md` — each plugin's entry point (YAML frontmatter with `name`,
   `description`, optionally `disable-model-invocation` and `argument-hint`, followed by the
   instructions Claude follows when the skill is invoked).
@@ -189,6 +192,6 @@ developed. Nothing of it lives in this repo; change it there. It is registered i
   validation means re-reading the instructions for internal consistency and, where feasible,
   actually invoking the skill against a scratch project to see how Claude follows it.
 - Adding a new plugin means: create `<plugin-name>/SKILL.md` (+ `references/`/`assets/` as
-  needed), then register it in `.claude-plugin/marketplace.json`.
+  needed) and `<plugin-name>/.claude-plugin/plugin.json`, then register it in `.claude-plugin/marketplace.json`.
 - Keep `SKILL.md` lean and push detail into `references/*.md` — the whole point of the split is
   that references only load into context when the skill actually needs them.
