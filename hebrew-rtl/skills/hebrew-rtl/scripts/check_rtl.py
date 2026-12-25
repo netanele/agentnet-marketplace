@@ -18,14 +18,24 @@ Usage:
 import sys, zipfile, argparse, re
 from lxml import etree
 
+# OOXML has no DTDs: entities are never resolved, nothing is fetched, and a part with a DOCTYPE is refused.
+PARSER = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+
+
+def parse_part(data):
+    root = etree.fromstring(data, PARSER)
+    if root.getroottree().docinfo.doctype:
+        raise ValueError("this file has a DOCTYPE in one of its XML parts; refusing to read it")
+    return root
+
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 def w(t): return f"{{{W}}}{t}"
 HE = re.compile(r"[֐-׿]")
 
 def docx_checks(path):
     z = zipfile.ZipFile(path)
-    styles = etree.fromstring(z.read("word/styles.xml")) if "word/styles.xml" in z.namelist() else None
-    doc = etree.fromstring(z.read("word/document.xml"))
+    styles = parse_part(z.read("word/styles.xml")) if "word/styles.xml" in z.namelist() else None
+    doc = parse_part(z.read("word/document.xml"))
     res = []
     # [1][2] docDefaults
     dd = styles.find(w("docDefaults")) if styles is not None else None

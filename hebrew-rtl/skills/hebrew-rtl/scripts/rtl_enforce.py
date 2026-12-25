@@ -25,6 +25,16 @@ Usage:
 import sys, os, zipfile, shutil, argparse, tempfile
 from lxml import etree
 
+# OOXML has no DTDs: entities are never resolved, nothing is fetched, and a part with a DOCTYPE is refused.
+PARSER = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+
+
+def parse_part(data):
+    root = etree.fromstring(data, PARSER)
+    if root.getroottree().docinfo.doctype:
+        raise ValueError("this file has a DOCTYPE in one of its XML parts; refusing to read it")
+    return root
+
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 def w(t): return f"{{{W}}}{t}"
 
@@ -82,7 +92,7 @@ def child(parent, tag, order=None):
     return el
 
 def process_styles(xml, lang, add_jc):
-    root = etree.fromstring(xml)
+    root = parse_part(xml)
     # docDefaults (must be first child; rPrDefault before pPrDefault)
     dd = root.find(w("docDefaults"))
     if dd is None:
@@ -97,7 +107,7 @@ def process_styles(xml, lang, add_jc):
     return etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 
 def process_document(xml, gutter):
-    root = etree.fromstring(xml)
+    root = parse_part(xml)
     for sect in root.iter(w("sectPr")):
         ensure(sect, "bidi", SECTPR_ORDER)
         if gutter:

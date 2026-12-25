@@ -20,7 +20,7 @@ does correct bidi; you control typography. Start from `assets/rtl_template.html`
 
 Preferred — **headless Chromium** (best bidi/shaping):
 ```bash
-google-chrome --headless --disable-gpu --no-sandbox \
+google-chrome --headless --disable-gpu \
   --print-to-pdf=out.pdf --no-pdf-header-footer page.html
 # (chromium-browser / chromium / "Google Chrome" all work depending on platform)
 ```
