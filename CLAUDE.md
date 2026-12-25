@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `agentnet-marketplace` is a **Claude Code plugin marketplace** — not an application. It has no
 build, lint, or test tooling; its "source code" is Markdown skill definitions consumed by Claude
-Code itself. The repo currently registers four plugins in the marketplace manifest: `planex`, which
+Code itself. The repo currently registers six plugins in the marketplace manifest (the last two, `song-lyric-video` and `deeper`, are described in their sections below): `planex`, which
 orchestrates multi-agent work via the `Agent`/`SendMessage`/`TaskStop` tools rather than executing
 anything itself; `session-terminal-replay`, which renders a session transcript as an HTML replay;
 `tech-deep-dive-artifact`, which writes deep technical explainer pages as local HTML files; and
-`live-demo-animation`, which builds an animated demo (Claude Code IDE replica, or a concept diagram). A
-fifth plugin, `bmad-autopilot`, still lives in the repo but is unregistered from the marketplace
+`live-demo-animation`, which builds an animated demo (Claude Code IDE replica, or a concept diagram). One
+more plugin, `bmad-autopilot`, still lives in the repo but is unregistered from the marketplace
 (see below).
 
 ## Structure
@@ -141,6 +141,24 @@ published artifact.
 - `references/ide-look.md` — the IDE fidelity checklist used when QA-ing screenshots.
 - `references/concept-animation.md` — the concept `CONFIG` vocabulary, layouts, truth rules, QA.
 - `evals/evals.json` — skill-creator evals.
+
+### `song-lyric-video`
+
+Model-invocable skill that makes a Hebrew lyric video for a song from an audio file plus pasted
+lyrics, and renders a .mov with the original audio. It has a mandatory approval gate before any
+rendering. Written for one author's songs and one Mac: work files live in `~/song-videos-work/`,
+and it expects ffmpeg, Playwright and an mlx-whisper venv there.
+
+- `scripts/*.py` — the pipeline (setup, transcribe, compare, align, backgrounds, render, compose).
+  The skill runs them from `<this-skill-dir>/scripts`.
+- `references/song-json.md` — the song.json config and the lyrics.txt format.
+- `references/holy-names-and-verses.md` — the rules for holy names and verse sources.
+
+### `deeper`
+
+Explicit-invocation skill (`disable-model-invocation: true`), a single SKILL.md. It answers four
+questions about how a top professional would handle the task, rewrites the request, and stops for
+the go-ahead; it does no work on the task itself.
 
 ## Working on this repo
 

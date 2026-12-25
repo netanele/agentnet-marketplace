@@ -52,6 +52,29 @@
         "explainer",
         "course"
       ]
+    },
+    {
+      "name": "song-lyric-video",
+      "source": "./song-lyric-video",
+      "description": "Make a Hebrew lyric video for a song from an audio file and its lyrics: checks the lyrics against the recording, writes holy names in Tanakh verses as in the source, and renders a .mov with the original audio.",
+      "category": "productivity",
+      "tags": [
+        "claude code",
+        "video",
+        "lyrics",
+        "hebrew"
+      ]
+    },
+    {
+      "name": "deeper",
+      "source": "./deeper",
+      "description": "Turn a task into a deeper version of itself, not a bigger one: how a top professional in that field would do it, as a rewritten request to approve before any work starts.",
+      "category": "productivity",
+      "tags": [
+        "claude code",
+        "prompting",
+        "planning"
+      ]
     }
   ]
 }

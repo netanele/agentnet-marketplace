@@ -51,6 +51,25 @@ Builds a published, RavTech-themed HTML artifact that explains a list of technic
 engineering depth — exact field names, payloads, configs, limits, and traps. Triggers on requests
 like "explain these concepts" or "make me a reference page for X, Y and Z".
 
+### `song-lyric-video`
+
+Makes a Hebrew lyric video (קליפ מילים) for a song, from an audio file plus the pasted lyrics. It
+transcribes the recording and checks it against the lyrics, writes holy names in Tanakh verses
+exactly as in the source, gets the design and backgrounds approved, then renders a 1920x1080 .mov
+with the original audio untouched. Built for one author's songs on a Mac (ffmpeg, Playwright,
+mlx-whisper); read its SKILL.md before using it elsewhere.
+
+### `deeper`
+
+Turns a task into a deeper version of itself, not a bigger one, before any work starts. It answers
+four questions about how a top professional in that field would handle the task, rewrites the
+request to ask for exactly that, and waits for the go-ahead. Explicit invocation only.
+
+**Usage**
+```
+/deeper <the task>
+```
+
 ## Installing this marketplace
 
 Inside Claude Code, add this repo as a plugin marketplace:
@@ -65,6 +84,8 @@ Then install whichever plugin(s) you want:
 /plugin install planex@agentnet-marketplace
 /plugin install session-terminal-replay@agentnet-marketplace
 /plugin install tech-deep-dive-artifact@agentnet-marketplace
+/plugin install song-lyric-video@agentnet-marketplace
+/plugin install deeper@agentnet-marketplace
 ```
 
 Plugins normally activate immediately. If a plugin doesn't show up as available, run
