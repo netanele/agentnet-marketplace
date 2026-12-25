@@ -1,0 +1,224 @@
+/**
+ * Build a Hebrew RTL Word document using docx-js native bidi support.
+ *
+ * Hebrew RTL is configured via three first-class API features:
+ *   1. Every Paragraph: bidirectional: true   -> <w:bidi/> on pPr
+ *   2. Every TextRun:   rightToLeft: true     -> <w:rtl/> on rPr
+ *   3. Every TextRun:   font.bidirectional    -> <w:rFonts w:cs="David"/>
+ *      plus sizeComplexScript / boldComplexScript / italicsComplexScript so the
+ *      Hebrew (complex script) face inherits the same size/weight as the Latin one.
+ */
+const fs = require("fs");
+const {
+  Document, Packer, Paragraph, TextRun, ImageRun,
+  AlignmentType, HeadingLevel, PageBreak, BorderStyle,
+  LevelFormat,
+} = require("docx");
+
+const OUT_PATH = process.argv[2] || "./output.docx";
+
+const HEBREW_FONT = "David";   // Real Hebrew face shipped with Word/macOS
+const LATIN_FONT  = "Calibri"; // Latin fallback inside same run
+
+// ---------- helpers ----------------------------------------------------------
+
+/** Wrap any TextRun config so RTL props are applied uniformly. */
+function he(opts) {
+  // opts = { text, bold?, italics?, size? (half-points), color? }
+  return new TextRun({
+    text: opts.text,
+    bold: opts.bold,
+    boldComplexScript: opts.bold,        // mirror to cs
+    italics: opts.italics,
+    italicsComplexScript: opts.italics,  // mirror to cs
+    size: opts.size,                     // <w:sz>
+    sizeComplexScript: opts.size,        // <w:szCs> (same value)
+    color: opts.color,
+    rightToLeft: true,                   // <w:rtl/>
+    font: {
+      ascii: LATIN_FONT,
+      hAnsi: LATIN_FONT,
+      cs: HEBREW_FONT,                   // <w:rFonts w:cs="David"/>
+      bidirectional: HEBREW_FONT,
+    },
+  });
+}
+
+/** Hebrew paragraph: bidi + direction-aware "start" alignment + RTL run. */
+function p(text, opts = {}) {
+  return new Paragraph({
+    bidirectional: true,                 // <w:bidi/>
+    alignment: AlignmentType.START,      // direction-aware: RTL -> visual right
+    spacing: { after: 120, line: 320 },
+    children: [he({
+      text,
+      bold:    opts.bold    || false,
+      italics: opts.italics || false,
+      size:    opts.size    || 22,       // 22 half-pts = 11 pt
+      color:   opts.color   || "222222",
+    })],
+  });
+}
+
+function heading(text, level) {
+  const sizeMap = { 0: 36, 1: 32, 2: 28 }; // half-points
+  const colorMap = { 0: "1F2937", 1: "2E4A6B", 2: "2E4A6B" };
+  const headingMap = {
+    0: HeadingLevel.TITLE,
+    1: HeadingLevel.HEADING_1,
+    2: HeadingLevel.HEADING_2,
+  };
+  return new Paragraph({
+    heading: headingMap[level],
+    bidirectional: true,
+    alignment: AlignmentType.START,
+    spacing: { before: 240, after: 160 },
+    children: [he({
+      text,
+      bold: true,
+      size: sizeMap[level] || 24,
+      color: colorMap[level] || "222222",
+    })],
+  });
+}
+
+function image(path, widthInches, title = "Diagram", description = "") {
+  const data = fs.readFileSync(path);
+  // EMU = inches * 914400; for display use pixels (96 dpi-ish)
+  const widthPx = Math.round(widthInches * 96);
+  // Probe PNG dimensions to keep aspect ratio
+  // PNG IHDR chunk: width = bytes 16-19, height = bytes 20-23 (big-endian)
+  const pngWidth  = data.readUInt32BE(16);
+  const pngHeight = data.readUInt32BE(20);
+  const heightPx = Math.round(widthPx * (pngHeight / pngWidth));
+  return new Paragraph({
+    alignment: AlignmentType.CENTER,
+    bidirectional: true,
+    spacing: { before: 120, after: 120 },
+    children: [
+      new ImageRun({
+        type: "png",
+        data,
+        transformation: { width: widthPx, height: heightPx },
+        altText: { title, description, name: "diagram" },
+      }),
+    ],
+  });
+}
+
+function separator() {
+  return new Paragraph({
+    bidirectional: true,
+    border: {
+      bottom: { color: "888888", space: 1, style: BorderStyle.SINGLE, size: 6 },
+    },
+    spacing: { before: 60, after: 240 },
+  });
+}
+
+// ---------- content ----------------------------------------------------------
+
+const children = [
+  heading("מסמך לדוגמה – כותרת ראשית", 0),
+  p("שורת משנה: מה המסמך הזה ולמי הוא מיועד", { italics: true, color: "555555" }),
+  p("ינואר 2026", { italics: true, size: 20, color: "777777" }),
+  separator(),
+
+  // ===== Section 1 =====
+  heading("1  פרק ראשון", 1),
+
+  p("זו פסקה לדוגמה בעברית. היא מיושרת לימין, וסימני הפיסוק נשארים במקומם " +
+    "גם כשהמשפט ארוך ונשבר לכמה שורות."),
+
+  p("טקסט מעורב עובד גם הוא: מילים באנגלית כמו API או Word נשארות במקומן " +
+    "בתוך המשפט, וכך גם מספרים כמו 2026 או 12.5%."),
+
+  p("איור 1 – כיתוב לדוגמה לתרשים:", { bold: true, size: 20, color: "333333" }),
+
+  // An image is optional. Put a PNG next to this file and uncomment:
+  // image("./diagram.png", 6.7, "Diagram title", "What the diagram shows"),
+
+  p("הערה: כך נראית הערת שוליים קצרה מתחת לתרשים.",
+    { italics: true, size: 20, color: "555555" }),
+
+  new Paragraph({ children: [new PageBreak()] }),
+
+  // ===== Section 2 =====
+  heading("2  פרק שני", 1),
+
+  p("פסקה נוספת לדוגמה. החליפו את התוכן הזה בתוכן של המסמך שלכם, " +
+    "והשאירו את פונקציות העזר p, heading ו-image כמו שהן."),
+];
+
+const doc = new Document({
+  // Default style: Hebrew RTL throughout. Anyone editing later inherits this.
+  styles: {
+    default: {
+      document: {
+        run: {
+          font: HEBREW_FONT,
+          size: 22,
+          rightToLeft: true,
+        },
+        paragraph: {
+          bidirectional: true,
+          alignment: AlignmentType.RIGHT,
+        },
+      },
+      heading1: {
+        run: { font: HEBREW_FONT, size: 32, bold: true, color: "2E4A6B",
+               rightToLeft: true },
+        paragraph: { bidirectional: true, alignment: AlignmentType.START,
+                     spacing: { before: 240, after: 160 } },
+      },
+      heading2: {
+        run: { font: HEBREW_FONT, size: 28, bold: true, color: "2E4A6B",
+               rightToLeft: true },
+        paragraph: { bidirectional: true, alignment: AlignmentType.START,
+                     spacing: { before: 200, after: 120 } },
+      },
+      title: {
+        run: { font: HEBREW_FONT, size: 36, bold: true, color: "1F2937",
+               rightToLeft: true },
+        paragraph: { bidirectional: true, alignment: AlignmentType.START,
+                     spacing: { before: 0, after: 200 } },
+      },
+    },
+  },
+  sections: [{
+    properties: {
+      page: {
+        size: { width: 12240, height: 15840 }, // US Letter, DXA
+        margin: { top: 1008, right: 1152, bottom: 1008, left: 1152 },
+      },
+    },
+    children,
+  }],
+});
+
+Packer.toBuffer(doc).then((buf) => {
+  fs.writeFileSync(OUT_PATH, buf);
+  // Post-process: inject <w:bidi/> into sectPr (docx-js doesn't expose this).
+  // Without section-level bidi, some renderers (OneDrive, QuickLook) fall back
+  // to LTR alignment interpretation for the whole section.
+  const { execSync } = require("child_process");
+  const tmpDir = "/tmp/docx-rtl-build/_unpack";
+  execSync(`rm -rf "${tmpDir}" && mkdir -p "${tmpDir}" && cd "${tmpDir}" && unzip -q "${OUT_PATH}"`);
+  const docXmlPath = `${tmpDir}/word/document.xml`;
+  let xml = fs.readFileSync(docXmlPath, "utf8");
+  // Insert <w:bidi/> immediately BEFORE <w:docGrid/> per OOXML CT_SectPr schema
+  // order: ... cols → formProt → vAlign → noEndnote → titlePg → textDirection
+  // → bidi → rtlGutter → docGrid → ...
+  xml = xml.replace(/(<w:sectPr[^>]*>)([\s\S]*?)(<w:docGrid)/g,
+    (m, open, middle, gridOpen) => {
+      if (middle.includes("<w:bidi/>")) return m;
+      return `${open}${middle}<w:bidi/>${gridOpen}`;
+    });
+  // Fallback: if no docGrid, append bidi just before </w:sectPr>
+  xml = xml.replace(/(<w:sectPr[^>]*>(?:(?!<w:bidi\/>)[\s\S])*?)(<\/w:sectPr>)/g,
+    (m, body, close) => body.includes("<w:bidi/>") ? m : `${body}<w:bidi/>${close}`);
+  fs.writeFileSync(docXmlPath, xml);
+  // Repack
+  execSync(`cd "${tmpDir}" && zip -q -r "${OUT_PATH}" . -x "*.DS_Store"`);
+  console.log("OK:", OUT_PATH, "(", fs.statSync(OUT_PATH).size, "bytes ) — sectPr bidi injected");
+});

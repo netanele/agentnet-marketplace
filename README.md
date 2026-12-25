@@ -70,6 +70,13 @@ request to ask for exactly that, and waits for the go-ahead. Explicit invocation
 /deeper <the task>
 ```
 
+### `hebrew-docx`
+
+Generates Hebrew right-to-left Word documents with docx-js, with RTL set at the section, paragraph
+and run level so they render correctly in Word, the web preview and QuickLook. Also the way to fix
+a .docx that "isn't aligned right" or reads backwards. Ships a build script template and a list of
+known pitfalls.
+
 ## Installing this marketplace
 
 Inside Claude Code, add this repo as a plugin marketplace:
@@ -86,6 +93,7 @@ Then install whichever plugin(s) you want:
 /plugin install tech-deep-dive-artifact@agentnet-marketplace
 /plugin install song-lyric-video@agentnet-marketplace
 /plugin install deeper@agentnet-marketplace
+/plugin install hebrew-docx@agentnet-marketplace
 ```
 
 Plugins normally activate immediately. If a plugin doesn't show up as available, run

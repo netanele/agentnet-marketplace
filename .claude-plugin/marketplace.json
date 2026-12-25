@@ -75,6 +75,19 @@
         "prompting",
         "planning"
       ]
+    },
+    {
+      "name": "hebrew-docx",
+      "source": "./hebrew-docx",
+      "description": "Generate Hebrew right-to-left Word .docx files with native-quality formatting via docx-js, and fix documents that render left-to-right or with misplaced punctuation.",
+      "category": "productivity",
+      "tags": [
+        "claude code",
+        "hebrew",
+        "rtl",
+        "docx",
+        "word"
+      ]
     }
   ]
 }

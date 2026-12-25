@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `agentnet-marketplace` is a **Claude Code plugin marketplace** — not an application. It has no
 build, lint, or test tooling; its "source code" is Markdown skill definitions consumed by Claude
-Code itself. The repo currently registers six plugins in the marketplace manifest (the last two, `song-lyric-video` and `deeper`, are described in their sections below): `planex`, which
+Code itself. The repo currently registers seven plugins in the marketplace manifest (the last three, `song-lyric-video`, `deeper` and `hebrew-docx`, are described in their sections below): `planex`, which
 orchestrates multi-agent work via the `Agent`/`SendMessage`/`TaskStop` tools rather than executing
 anything itself; `session-terminal-replay`, which renders a session transcript as an HTML replay;
 `tech-deep-dive-artifact`, which writes deep technical explainer pages as local HTML files; and
@@ -159,6 +159,15 @@ and it expects ffmpeg, Playwright and an mlx-whisper venv there.
 Explicit-invocation skill (`disable-model-invocation: true`), a single SKILL.md. It answers four
 questions about how a top professional would handle the task, rewrites the request, and stops for
 the go-ahead; it does no work on the task itself.
+
+### `hebrew-docx`
+
+Model-invocable skill for Hebrew right-to-left Word documents built with docx-js.
+
+- `scripts/build.js.template` — the build script to copy and fill in (sample content only); it
+  takes the output path as its first argument and adds the section-level `<w:bidi/>` after packing.
+- `references/recipe.md` — the helpers, fonts and mixed-language rules.
+- `references/pitfalls.md` — symptoms and fixes for RTL rendering problems.
 
 ## Working on this repo
 
